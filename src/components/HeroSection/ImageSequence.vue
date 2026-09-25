@@ -22,11 +22,12 @@ onMounted(() => {
 
   for (let i = 0; i < frameCount; i++) {
     const img = new Image();
+    img.onload = () => {
+      if (i === state.frame) render();
+    };
     img.src = currentFrame(i);
     images.push(img);
   }
-
-  images[60].onload = render;
 
   function render() {
     if (!context || !canvas) return;
@@ -34,22 +35,25 @@ onMounted(() => {
     context.drawImage(images[state.frame], 0, 0);
   }
 
-  let removeMouseMove: (() => void) | undefined;
   let removeOrientation: (() => void) | undefined;
+  let handleMouseMove: (event: MouseEvent) => void;
 
   const initEvents = () => {
-    const handleMouseMove = (event: MouseEvent) => {
-      const mousePositionX = event.clientX;
-      const mappedX = gsap.utils.mapRange(
-        0,
-        props.sectionElement!.offsetWidth,
-        1,
-        frameCount - 1,
-        mousePositionX
-      );
+    handleMouseMove = (event: MouseEvent) => {
+      const section = props.sectionElement ?? document.querySelector<HTMLElement>('.section__1');
+      if (!section) return;
+
+      const bounds = section.getBoundingClientRect();
+      if (
+        event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom
+      ) return;
+
+      const progress = gsap.utils.clamp(0, 1, (event.clientX - bounds.left) / bounds.width);
+      const nextFrame = Math.round(progress * (frameCount - 1));
 
       gsap.to(state, {
-        frame: Math.round(mappedX - 1),
+        frame: nextFrame,
         snap: 'frame',
         ease: 'none',
         duration: 0.2,
@@ -57,11 +61,7 @@ onMounted(() => {
       });
     };
 
-    if (props.sectionElement) {
-      props.sectionElement.addEventListener('mousemove', handleMouseMove);
-      const sectionElement = props.sectionElement;
-      removeMouseMove = () => sectionElement.removeEventListener('mousemove', handleMouseMove);
-    }
+    window.addEventListener('mousemove', handleMouseMove);
 
     const handleDeviceOrientation = (event: DeviceOrientationEvent) => {
       if (event.gamma === null) return;
@@ -86,7 +86,7 @@ onMounted(() => {
 
   onUnmounted(() => {
     gsap.killTweensOf(state);
-    removeMouseMove?.();
+    window.removeEventListener('mousemove', handleMouseMove);
     removeOrientation?.();
   });
 });
