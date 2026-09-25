@@ -17,10 +17,32 @@ interface BlogArticle {
 const RSS_URL = 'https://blog.met6.top:444/rss.xml';
 
 const articles = ref<BlogArticle[]>([]);
+const dividerVisible = ref(false);
+const mobileViewAllVisible = ref(false);
 const isLoading = ref(true);
 const isFeedLive = ref(false);
 const hasFeedError = ref(false);
 let feedController: AbortController | null = null;
+let dividerTimer: ReturnType<typeof setTimeout> | undefined;
+let mobileViewAllTimer: ReturnType<typeof setTimeout> | undefined;
+
+const showDividerAfterTitle = () => {
+    if (dividerTimer) clearTimeout(dividerTimer);
+    if (mobileViewAllTimer) clearTimeout(mobileViewAllTimer);
+    dividerTimer = setTimeout(() => {
+        dividerVisible.value = true;
+    }, 950);
+    mobileViewAllTimer = setTimeout(() => {
+        mobileViewAllVisible.value = true;
+    }, 1150);
+};
+
+const hideDivider = () => {
+    if (dividerTimer) clearTimeout(dividerTimer);
+    if (mobileViewAllTimer) clearTimeout(mobileViewAllTimer);
+    dividerVisible.value = false;
+    mobileViewAllVisible.value = false;
+};
 
 const feedLabel = computed(() => {
     if (isLoading.value) return 'Loading latest posts';
@@ -93,11 +115,19 @@ const loadFeed = async () => {
 };
 
 onMounted(() => {
+    window.addEventListener('section:blog:enter', showDividerAfterTitle);
+    window.addEventListener('section:blog:reset', hideDivider);
+    window.addEventListener('section:blog:exit', hideDivider);
     void loadFeed();
 });
 
 onUnmounted(() => {
     feedController?.abort();
+    if (dividerTimer) clearTimeout(dividerTimer);
+    if (mobileViewAllTimer) clearTimeout(mobileViewAllTimer);
+    window.removeEventListener('section:blog:enter', showDividerAfterTitle);
+    window.removeEventListener('section:blog:reset', hideDivider);
+    window.removeEventListener('section:blog:exit', hideDivider);
 });
 </script>
 
@@ -110,7 +140,8 @@ onUnmounted(() => {
         <div
             class="relative z-10 mx-auto flex h-full w-full max-w-7xl flex-col justify-center gap-6 md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-stretch md:gap-12 lg:gap-20">
             <div
-                class="flex items-end justify-between gap-6 border-b border-white/10 pb-5 md:flex-col md:items-start md:justify-center md:border-b-0 md:border-r md:pb-0 md:pr-12">
+                class="blog-intro relative flex items-end justify-between gap-6 border-b border-white/10 pb-5 md:flex-col md:items-start md:justify-center md:border-b-0 md:pb-0 md:pr-12">
+                <span aria-hidden="true" :class="['blog-divider', { 'blog-divider-visible': dividerVisible }]"></span>
                 <AnimatedContent direction="vertical" :distance="35" section-anchor="blog" :delay="0.1">
                     <p class="mb-2 text-xs font-bold uppercase tracking-[0.35em] text-white/35">
                         {{ feedLabel }}
@@ -172,7 +203,7 @@ onUnmounted(() => {
             </div>
 
             <Magentic :href="links.blog" target="_blank" :strength="12"
-                class-name="cursor-target flex h-12 w-full items-center justify-center rounded-2xl border border-white/10 text-xs font-bold uppercase tracking-[0.2em] text-white md:hidden">
+                :class-name="`cursor-target flex h-12 w-full items-center justify-center rounded-2xl border border-white/10 text-xs font-bold uppercase tracking-[0.2em] text-white md:hidden blog-view-all ${mobileViewAllVisible ? 'blog-view-all-visible' : ''}`">
                 View all posts ↗
             </Magentic>
         </div>
@@ -180,6 +211,42 @@ onUnmounted(() => {
 </template>
 
 <style scoped>
+.blog-divider {
+    display: none;
+}
+
+.blog-view-all {
+    opacity: 0;
+    transform: translateY(14px);
+    pointer-events: none;
+    transition: opacity 450ms ease, transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.blog-view-all-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+    .blog-divider {
+        position: absolute;
+        top: 0;
+        right: 0;
+        display: block;
+        width: 1px;
+        height: 100%;
+        background: rgb(255 255 255 / 10%);
+        transform: scaleY(0);
+        transform-origin: top;
+        transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .blog-divider-visible {
+        transform: scaleY(1);
+    }
+}
+
 .blog-card:nth-child(n + 5) {
     display: none;
 }

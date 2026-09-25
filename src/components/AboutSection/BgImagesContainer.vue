@@ -55,14 +55,15 @@ const resetAnimation = () => {
 
 onMounted(async () => {
   await nextTick();
+  const isMobile = window.matchMedia('(max-width: 768px)').matches;
   bgImagesTween.value = gsap.fromTo(
     ".bgImages",
     {
-      y: "200%",
+      y: isMobile ? "100%" : "200%",
       x: "0%",
       left: "50%",
       rotate: 0,
-      top: "50%",
+      top: isMobile ? "100%" : "50%",
     },
     {
       y: "-50%",

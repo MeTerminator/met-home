@@ -208,7 +208,7 @@ const moveNext = () => {
                                 <p class="show-card__label shrink-0">{{ isFurry ? '— Furry Set -' : '— Main Set -' }}
                                 </p>
 
-                                <div v-scroll-chain class="show-card__text-content flex-1 overflow-y-auto">
+                                <div class="show-card__text-content flex-1 overflow-y-auto">
                                     <div v-show="!isFurry" class="show-card__description">
                                         Hi, my friend. I am <span class="font-bold">MeTerminator</span>, a versatile
                                         full-stack developer and cybersecurity architect dedicated to crafting

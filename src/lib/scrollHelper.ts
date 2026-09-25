@@ -112,11 +112,13 @@ export function registerScrollChaining(el: HTMLElement) {
 
     if (deltaY > threshold && wasAtBottom) {
       hasTriggeredTransition = true;
+      e.preventDefault();
       if ((window as any).fullpage_api) {
         (window as any).fullpage_api.moveSectionDown();
       }
     } else if (deltaY < -threshold && wasAtTop) {
       hasTriggeredTransition = true;
+      e.preventDefault();
       if ((window as any).fullpage_api) {
         (window as any).fullpage_api.moveSectionUp();
       }

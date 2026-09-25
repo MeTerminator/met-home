@@ -194,6 +194,7 @@ onUnmounted(() => {
         margin-right: 0 !important;
         margin-bottom: 0 !important;
         flex-shrink: 0;
+        background-size: contain;
     }
 
     .infos {

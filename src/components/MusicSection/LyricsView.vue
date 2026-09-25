@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { LyricPlayer } from "@applemusic-like-lyrics/vue";
+import { computed, defineAsyncComponent } from 'vue';
 import { musicStore } from '../../store/music';
-import "@applemusic-like-lyrics/core/style.css";
+import '@applemusic-like-lyrics/core/style.css';
+
+const LyricPlayer = defineAsyncComponent(() =>
+    import('@applemusic-like-lyrics/vue').then(({ LyricPlayer }) => LyricPlayer)
+);
 
 const { state, seek: seekStore } = musicStore;
 
@@ -28,10 +31,41 @@ const handleLineClick = (line: any) => {
         seekStore(startTime);
     }
 };
+
+let touchStart: { x: number; y: number } | null = null;
+
+const handleTouchStart = (event: TouchEvent) => {
+    if (event.touches.length !== 1) {
+        touchStart = null;
+        return;
+    }
+    const touch = event.touches[0];
+    touchStart = { x: touch.clientX, y: touch.clientY };
+};
+
+const handleTouchEnd = (event: TouchEvent) => {
+    if (!touchStart || event.changedTouches.length !== 1) return;
+    const touch = event.changedTouches[0];
+    const moved = Math.hypot(touch.clientX - touchStart.x, touch.clientY - touchStart.y);
+    touchStart = null;
+    if (moved > 12) return;
+
+    // AMLL handles lyric-row activation as a click, while its custom touch
+    // scrolling prevents browsers from synthesizing one after a tap.
+    const target = document.elementFromPoint(touch.clientX, touch.clientY);
+    target?.dispatchEvent(new MouseEvent('click', {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+    }));
+};
 </script>
 
 <template>
-    <div v-scroll-chain class="lyrics-container w-full h-[75vh] md:h-[640px] relative overflow-hidden">
+    <div class="lyrics-container w-full h-[75vh] md:h-[640px] relative overflow-hidden"
+        @touchstart.capture="handleTouchStart" @touchend.capture="handleTouchEnd">
         <div v-if="state.isLoadingLyrics"
             class="absolute inset-0 flex items-center justify-center text-black/20 italic text-xl">
             Loading lyrics...

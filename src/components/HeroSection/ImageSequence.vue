@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { gsap } from 'gsap';
+import { subscribeDeviceOrientation } from '../../lib/deviceOrientation';
 
 const props = defineProps<{
   sectionElement: HTMLElement | null;
@@ -33,12 +34,11 @@ onMounted(() => {
     context.drawImage(images[state.frame], 0, 0);
   }
 
-  let handleMouseMove: (event: MouseEvent) => void;
+  let removeMouseMove: (() => void) | undefined;
+  let removeOrientation: (() => void) | undefined;
 
   const initEvents = () => {
-    if (!props.sectionElement) return;
-
-    handleMouseMove = (event: MouseEvent) => {
+    const handleMouseMove = (event: MouseEvent) => {
       const mousePositionX = event.clientX;
       const mappedX = gsap.utils.mapRange(
         0,
@@ -57,17 +57,37 @@ onMounted(() => {
       });
     };
 
-    props.sectionElement.addEventListener('mousemove', handleMouseMove);
+    if (props.sectionElement) {
+      props.sectionElement.addEventListener('mousemove', handleMouseMove);
+      const sectionElement = props.sectionElement;
+      removeMouseMove = () => sectionElement.removeEventListener('mousemove', handleMouseMove);
+    }
+
+    const handleDeviceOrientation = (event: DeviceOrientationEvent) => {
+      if (event.gamma === null) return;
+      // Center the range around the device's initial orientation and map a
+      // comfortable 60 degree tilt to the full image sequence.
+      const mappedX = gsap.utils.clamp(0, frameCount - 1, ((event.gamma + 30) / 60) * (frameCount - 1));
+      gsap.to(state, {
+        frame: Math.round(mappedX),
+        snap: 'frame',
+        ease: 'none',
+        duration: 0.2,
+        onUpdate: render,
+      });
+    };
+
+    if (window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 768) {
+      removeOrientation = subscribeDeviceOrientation(handleDeviceOrientation);
+    }
   };
 
-  // Need to ensure sectionElement is available, using a slight timeout if needed or watch
-  setTimeout(initEvents, 50);
+  initEvents();
 
   onUnmounted(() => {
     gsap.killTweensOf(state);
-    if (props.sectionElement && handleMouseMove) {
-      props.sectionElement.removeEventListener('mousemove', handleMouseMove);
-    }
+    removeMouseMove?.();
+    removeOrientation?.();
   });
 });
 </script>

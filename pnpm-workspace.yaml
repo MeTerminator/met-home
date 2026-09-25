@@ -1,0 +1,3 @@
+allowBuilds:
+  '@applemusic-like-lyrics/core': true
+  '@applemusic-like-lyrics/vue': true

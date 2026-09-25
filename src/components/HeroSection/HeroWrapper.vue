@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, defineAsyncComponent } from 'vue';
 import HeroMarquee from './HeroMarquee.vue';
 import Magentic from '../ui/Magentic.vue';
 import HeroButton from './HeroButton.vue';
 import ScrambleText from '../ui/ScrambleText.vue';
 import AnimatedContent from '../ui/AnimatedContent.vue';
-import MagicRings from '../ui/MagicRings.vue';
+
+const MagicRings = defineAsyncComponent(() => import('../ui/MagicRings.vue'));
 
 const activeTextRef = ref<HTMLDivElement | null>(null);
 const badgeScrambleRef = ref<InstanceType<typeof ScrambleText> | null>(null);

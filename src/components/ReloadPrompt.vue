@@ -3,29 +3,23 @@ import { onMounted, onUnmounted } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 
 const UPDATE_INTERVAL = 60 * 1000
-const UPDATE_THROTTLE = 15 * 1000
 
 let registration: ServiceWorkerRegistration | undefined
 let updateTimer: ReturnType<typeof setInterval> | undefined
 let updateInProgress = false
-let lastUpdateCheck = 0
 
 const checkForUpdates = async () => {
   if (
     !registration?.active ||
     !navigator.onLine ||
-    updateInProgress ||
-    Date.now() - lastUpdateCheck < UPDATE_THROTTLE
+    updateInProgress
   ) {
     return
   }
 
   updateInProgress = true
-  lastUpdateCheck = Date.now()
 
   try {
-    // update() fetches sw.js again and starts the Workbox update lifecycle when
-    // its generated precache manifest has changed.
     await registration.update()
   } catch (error) {
     console.warn('[PWA] Failed to check for an update:', error)
@@ -99,12 +93,10 @@ const close = () => {
         New content available, click on reload button to update.
       </span>
     </div>
-    <button v-if="needRefresh" @click="updateServiceWorker()" class="reload-btn">
-      Reload
+    <button v-if="needRefresh" class="reload-btn" @click="updateServiceWorker(true)">
+      更新并刷新
     </button>
-    <button @click="close()" class="close-btn">
-      Close
-    </button>
+    <button class="close-btn" @click="close">关闭</button>
   </div>
 </template>
 

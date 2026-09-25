@@ -22,7 +22,7 @@
 import { ref, onMounted, onUnmounted, watch, useTemplateRef, type CSSProperties } from 'vue';
 import { EffectComposer, RenderPass, EffectPass, BloomEffect, ChromaticAberrationEffect } from 'postprocessing';
 import * as THREE from 'three';
-import * as faceapi from 'face-api.js';
+import { subscribeDeviceOrientation } from '../../lib/deviceOrientation';
 
 export type LineStyle = 'solid' | 'dashed' | 'dotted';
 export type ScanDirection = 'forward' | 'backward' | 'pingpong';
@@ -369,6 +369,12 @@ const uiFaceActive = ref(false);
 const MAX_SCANS = 8;
 
 let cleanupAnimation: () => void = () => { };
+let faceApiPromise: Promise<typeof import('face-api.js')> | null = null;
+
+const getFaceApi = () => {
+  faceApiPromise ??= import('face-api.js');
+  return faceApiPromise;
+};
 
 const srgbColor = (hex: string): THREE.Color => {
   const c = new THREE.Color(hex);
@@ -596,19 +602,9 @@ const setupAnimation = () => {
     lookTarget.set(nx, ny);
   };
 
-  const onClick = async (): Promise<void> => {
+  const onClick = (): void => {
     const nowSec = performance.now() / 1000;
     if (props.scanOnClick) pushScan(nowSec);
-    if (
-      props.enableGyro &&
-      typeof window !== 'undefined' &&
-      (window as any).DeviceOrientationEvent &&
-      (DeviceOrientationEvent as any).requestPermission
-    ) {
-      try {
-        await (DeviceOrientationEvent as any).requestPermission();
-      } catch { }
-    }
   };
 
   const onMouseEnter = (): void => {
@@ -652,7 +648,7 @@ const setupAnimation = () => {
   container.addEventListener('mouseenter', onMouseEnter);
   container.addEventListener('mouseleave', onMouseLeave);
   if (props.scanOnClick) container.addEventListener('click', onClick);
-  if (props.enableGyro) window.addEventListener('deviceorientation', onDeviceOrientation);
+  const removeOrientation = props.enableGyro ? subscribeDeviceOrientation(onDeviceOrientation) : () => {};
   window.addEventListener('resize', onResize);
 
   // Face detection
@@ -675,6 +671,7 @@ const setupAnimation = () => {
       return;
     }
 
+    const faceapi = await getFaceApi();
     const opts = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 });
 
     const s = THREE.MathUtils.clamp(props.sensitivity, 0, 1);
@@ -880,7 +877,7 @@ const setupAnimation = () => {
     container.removeEventListener('mouseenter', onMouseEnter);
     container.removeEventListener('mouseleave', onMouseLeave);
     container.removeEventListener('click', onClick);
-    window.removeEventListener('deviceorientation', onDeviceOrientation);
+    removeOrientation();
     window.removeEventListener('resize', onResize);
 
     unwatchWebcam();
@@ -900,7 +897,10 @@ const setupAnimation = () => {
 };
 
 const loadFaceModels = async (): Promise<void> => {
+  if (!props.enableWebcam) return;
+
   try {
+    const faceapi = await getFaceApi();
     await Promise.all([
       faceapi.nets.tinyFaceDetector.loadFromUri(props.modelsPath),
       faceapi.nets.faceLandmark68TinyNet.loadFromUri(props.modelsPath)
@@ -913,7 +913,7 @@ const loadFaceModels = async (): Promise<void> => {
 
 onMounted(() => {
   setupAnimation();
-  loadFaceModels();
+  if (props.enableWebcam) void loadFaceModels();
 });
 
 onUnmounted(() => {

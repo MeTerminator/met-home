@@ -42,7 +42,8 @@ const options = computed(() => ({
   scrollingSpeed: 1300,
   easingcss3: 'cubic-bezier(.70,0,.30,1)',
   anchors: ANCHORS,
-  lockAnchors: true,
+  lockAnchors: false,
+  recordHistory: true,
   credits: { enabled: false },
   afterLoad: (origin: any, destination: any, _direction: string) => {
     // 1. Reset the previous section so it's ready for next entry

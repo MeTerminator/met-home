@@ -35,7 +35,7 @@ export default defineConfig({
     vue(),
     tailwindcss(),
       VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: 'auto',
       includeAssets: [
         'favicon.ico',
@@ -74,7 +74,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,ttf,eot,otf,wasm,json}'], // removed webp, avif
         cleanupOutdatedCaches: true,
-        skipWaiting: true,
+        skipWaiting: false,
         clientsClaim: true,
         maximumFileSizeToCacheInBytes: 100 * 1024 * 1024, // 100MB
         runtimeCaching: [
@@ -177,16 +177,21 @@ export default defineConfig({
     excludeDsStore()
   ],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('three')) return 'vendor-three';
-            if (id.includes('face-api.js')) return 'vendor-face-api';
-            if (id.includes('gsap')) return 'vendor-gsap';
-            return 'vendor';
-          }
-        }
+        codeSplitting: {
+          groups: [
+            { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/ },
+            { name: 'vendor-postprocessing', test: /[\\/]node_modules[\\/]postprocessing[\\/]/ },
+            { name: 'vendor-face-api', test: /[\\/]node_modules[\\/]face-api\.js[\\/]/ },
+            { name: 'vendor-gsap', test: /[\\/]node_modules[\\/]gsap[\\/]/ },
+            { name: 'vendor-lyrics', test: /[\\/]node_modules[\\/]@applemusic-like-lyrics[\\/]/ },
+            { name: 'vendor-fullpage', test: /[\\/]node_modules[\\/]vue-fullpage\.js[\\/]/ },
+            { name: 'vendor-vue', test: /[\\/]node_modules[\\/](@vue|vue)[\\/]/ },
+            { name: 'vendor-tensorflow', test: /[\\/]node_modules[\\/](@tensorflow|tfjs-[^\\/]+)[\\/]/ },
+            { name: 'vendor-other', test: /[\\/]node_modules[\\/]/ },
+          ],
+        },
       }
     }
   },

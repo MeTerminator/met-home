@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import Header from '../Header.vue';
 import Bulge from '../ui/Bulge.vue';
 import PlayerControls from './PlayerControls.vue';
@@ -11,6 +11,9 @@ import { musicStore } from '../../store/music';
 const { fetchSongs, togglePlaylist } = musicStore;
 const isLyricsVisible = ref(false);
 const isMobile = ref(false);
+const playerContentRef = ref<HTMLDivElement | null>(null);
+const playerContentHeight = ref(0);
+let playerResizeObserver: ResizeObserver | null = null;
 
 const updateSize = () => {
     isMobile.value = window.innerWidth <= 1024;
@@ -20,6 +23,18 @@ onMounted(() => {
     fetchSongs();
     updateSize();
     window.addEventListener('resize', updateSize);
+
+    playerResizeObserver = new ResizeObserver(([entry]) => {
+        if (entry && entry.contentRect.height > 0) {
+            playerContentHeight.value = entry.contentRect.height;
+        }
+    });
+    if (playerContentRef.value) playerResizeObserver.observe(playerContentRef.value);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('resize', updateSize);
+    playerResizeObserver?.disconnect();
 });
 </script>
 
@@ -40,8 +55,11 @@ onMounted(() => {
                 class="w-full h-full flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-12 lg:gap-24">
                 <!-- Left Side: Player Controls -->
                 <div class="w-full lg:w-1/2 flex flex-col items-center gap-8"
+                    :style="isMobile && playerContentHeight ? { height: `${playerContentHeight + 88}px`, justifyContent: 'space-between' } : undefined"
                     :class="{ 'hidden lg:flex': isLyricsVisible }">
-                    <PlayerControls :is-mobile="isMobile" />
+                    <div ref="playerContentRef" class="w-full flex justify-center">
+                        <PlayerControls :is-mobile="isMobile" />
+                    </div>
                     
                     <!-- Mobile Control Row (Active Player) -->
                     <div v-if="isMobile" class="flex items-center gap-4 w-full justify-center px-6">
@@ -64,13 +82,14 @@ onMounted(() => {
 
                 <!-- Right Side: Lyrics -->
                 <div class="w-full lg:w-1/2 h-full flex flex-col items-center gap-8"
+                    :style="isMobile && playerContentHeight ? { height: `${playerContentHeight + 88}px`, justifyContent: 'space-between' } : undefined"
                     :class="{ 'hidden lg:flex': !isLyricsVisible }">
-                    <div class="flex-1 w-full flex items-center text-black">
-                        <LyricsView />
+                    <div class="flex-1 min-h-0 w-full flex items-center text-black">
+                        <LyricsView :style="isMobile && playerContentHeight ? { height: `${playerContentHeight}px` } : undefined" />
                     </div>
                     
                     <!-- Mobile Control Row (Active Lyrics) -->
-                    <div v-if="isMobile" class="flex items-center gap-4 w-full justify-center px-6 pb-8">
+                    <div v-if="isMobile" class="flex h-14 items-center gap-4 w-full justify-center px-6">
                         <button @click="isLyricsVisible = false"
                             class="flex-1 h-14 bg-black text-white rounded-2xl shadow-xl flex items-center justify-center gap-3 active:scale-95 transition-all text-xs font-bold border border-white/10 uppercase">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

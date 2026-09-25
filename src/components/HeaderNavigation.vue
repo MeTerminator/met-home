@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted, defineAsyncComponent } from 'vue';
 import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import Header from './Header.vue';
@@ -8,7 +8,8 @@ import Footer from './Footer.vue';
 import ScrambleText from './ui/ScrambleText.vue';
 import { menuStore } from '../store/menu';
 import { links } from '../data/data';
-import GridScan from './ui/GridScan.vue';
+
+const GridScan = defineAsyncComponent(() => import('./ui/GridScan.vue'));
 
 gsap.registerPlugin(CustomEase);
 
@@ -90,6 +91,7 @@ watch(
         :lines-color="menuStore.state.color === 'Light' ? '#392e4e' : '#ffffff'"
         :scan-color="menuStore.state.color === 'Light' ? '#F52C1B' : '#5636FF'" :enable-post="true"
         :chromatic-aberration="0.001" :noise-intensity="0.01" :scan-glow="0.5" :scan-softness="2" :enable-webcam="false"
+        :enable-gyro="true"
         :show-preview="false" />
     </div>
     <nav>
