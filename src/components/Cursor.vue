@@ -40,9 +40,11 @@ let cleanupAnimation: () => void = () => { };
 const setupAnimation = () => {
   if (!cursorRef.value) return;
 
-  const originalCursor = document.body.style.cursor;
+  const cursorStyle = document.createElement('style');
   if (props.hideDefaultCursor) {
-    document.body.style.cursor = 'none';
+    // Child controls can override an inherited cursor with their own pointer style.
+    cursorStyle.textContent = 'body, body * { cursor: none !important; }';
+    document.head.appendChild(cursorStyle);
   }
 
   const cursor = cursorRef.value;
@@ -309,7 +311,7 @@ const setupAnimation = () => {
       });
     }
 
-    document.body.style.cursor = originalCursor;
+    cursorStyle.remove();
     activeTarget = null;
   };
 };
