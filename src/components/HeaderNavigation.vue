@@ -8,6 +8,7 @@ import Footer from './Footer.vue';
 import ScrambleText from './ui/ScrambleText.vue';
 import { menuStore } from '../store/menu';
 import { links } from '../data/data';
+import { HOME_ANCHOR } from '../lib/sectionNavigation';
 
 const GridScan = defineAsyncComponent(() => import('./ui/GridScan.vue'));
 
@@ -16,17 +17,16 @@ gsap.registerPlugin(CustomEase);
 const ease = CustomEase.create('custom', 'M0,0 C0.52,0.01 0.16,1 1,1');
 const headerAnimation = ref<gsap.core.Timeline | null>(null);
 const scrambleRefs = ref<Array<InstanceType<typeof ScrambleText> | null>>([]);
-const gridContainerRef = ref<HTMLElement | null>(null);
+const navigation = ref<HTMLElement | null>(null);
+let returnFocus: HTMLElement | null = null;
 
 const headerData = [
-  { name: 'Home', href: '#home' },
+  { name: 'Home', href: `#${HOME_ANCHOR}` },
   { name: 'Navigation', href: links.navigation, target: '_blank' },
   { name: 'Blog', href: links.blog, target: '_blank' },
   { name: 'About', href: links.about, target: '_blank' },
   { name: 'Links', href: links.links, target: '_blank' },
 ];
-
-let resizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
   const isDesktop = typeof window !== 'undefined' && window.innerWidth > 768;
@@ -35,6 +35,9 @@ onMounted(() => {
   headerAnimation.value = gsap
     .timeline({ paused: true })
     .set('#headerNavigation', { display: 'flex' })
+    .call(() => {
+      if (menuStore.state.isMenuOpen) navigation.value?.querySelector('button')?.focus({ preventScroll: true });
+    })
     .to('#headerNavigation', { duration: 1, y: '0%', ease })
     .fromTo(
       '#headerNavigation .rounded__div__up',
@@ -48,44 +51,34 @@ onMounted(() => {
       { y: '0vh', duration: 1, stagger: -0.08, ease },
       '-=1.2',
     );
-
-  // ResizeObserver fires each time the GridScan container transitions from
-  // display:none → visible (content rect 0 → real dimensions), which is
-  // exactly when GridScan's Three.js renderer needs to resize.
-  resizeObserver = new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
-        window.dispatchEvent(new Event('resize'));
-      }
-    }
-  });
-  if (gridContainerRef.value) {
-    resizeObserver.observe(gridContainerRef.value);
-  }
 });
 
 onUnmounted(() => {
   headerAnimation.value?.kill();
-  resizeObserver?.disconnect();
 });
 
 watch(
   () => menuStore.state.isMenuOpen,
   (isOpen) => {
     if (isOpen) {
+      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       headerAnimation.value?.play();
     } else {
       headerAnimation.value?.reverse();
+      returnFocus?.focus({ preventScroll: true });
+      returnFocus = null;
     }
-  }
+  },
+  { flush: 'post' }
 );
 </script>
 
 <template>
-  <div id="headerNavigation"
+  <div id="headerNavigation" ref="navigation" :inert="!menuStore.state.isMenuOpen"
+    @wheel.stop @touchmove.stop @keydown.stop @keydown.esc="menuStore.toggleMenu({ isMenuOpen: false })"
     class="fixed left-0 top-0 z-6000 hidden h-full w-full -translate-y-full flex-col items-center justify-center p-paddingX">
     <Header mode="cross" class="headerAnimate" :color="menuStore.state.color === 'Light' ? 'Dark' : 'Light'" />
-    <div ref="gridContainerRef" class="w-full h-full absolute top-0 left-0 z-0"
+    <div class="w-full h-full absolute top-0 left-0 z-0"
       :style="menuStore.state.color === 'Dark' ? { mixBlendMode: 'screen' } : {}">
       <GridScan v-if="menuStore.state.isMenuOpen" :key="menuStore.state.color" :line-thickness="0.001" :grid-scale="0.1" :line-jitter="0.1"
         :lines-color="menuStore.state.color === 'Light' ? '#392e4e' : '#ffffff'"
@@ -94,7 +87,7 @@ watch(
         :enable-gyro="true"
         :show-preview="false" />
     </div>
-    <nav>
+    <nav class="relative z-10">
       <ul class="mask flex flex-col items-center justify-center px-8 py-[10vh]">
         <li v-for="(data, index) in headerData" :key="data.name" class="headerAnimate">
           <Magentic :class="[

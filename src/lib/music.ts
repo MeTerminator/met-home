@@ -42,16 +42,16 @@ export const parseRawQrc = (qrc: string) => {
         // Standardize word timing format ( (...) -> {...} )
         processed = processed.replace(/\((\d+,\d+)\)/g, '{$1}');
 
-        const lines = processed.split("\n").slice(1);
+        const lines = processed.split("\n");
         const parsedLines = lines.map(line => {
             const timeReg = /\[(\d+),(\d+)\]/;
             const timeMatch = line.match(timeReg);
             if (!timeMatch) return null;
 
             const rawStartTime = parseInt(timeMatch[1]);
-            const rawEndTime = parseInt(timeMatch[2]);
+            const duration = parseInt(timeMatch[2]);
             const startTime = Math.max(0, rawStartTime + OFFSET_MS);
-            const endTime = Math.max(0, rawEndTime + OFFSET_MS);
+            const endTime = Math.max(0, rawStartTime + duration + OFFSET_MS);
 
             const contentText = line.replace(timeReg, "");
             if (!contentText) return null;
@@ -158,7 +158,6 @@ export const parseQrcData = (data: any) => {
         if (m.translatedLyric === "//") m.translatedLyric = "";
     });
 
-    console.log("Final QRC Parse (ms):", mainLyrics);
     return mainLyrics;
 };
 
@@ -182,12 +181,9 @@ export const fetchSongs = async () => {
     }
 };
 
-export const fetchLyrics = async (mid: string) => {
-    try {
-        const response = await fetch(`https://music.met6.top:444/api/v1/lyric?mid=${mid}`);
-        return await response.json();
-    } catch (e) {
-        console.error("fetchLyrics failed:", e);
-        return null;
-    }
+export const fetchLyrics = async (mid: string, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ mid });
+    const response = await fetch(`https://music.met6.top:444/api/v1/lyric?${query}`, { signal });
+    if (!response.ok) throw new Error(`Lyrics request failed with ${response.status}`);
+    return response.json();
 };

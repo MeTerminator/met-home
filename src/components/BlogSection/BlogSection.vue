@@ -17,6 +17,7 @@ interface BlogArticle {
 const RSS_URL = 'https://blog.met6.top:444/rss.xml';
 
 const articles = ref<BlogArticle[]>([]);
+const isBlogActive = ref(false);
 const dividerVisible = ref(false);
 const mobileViewAllVisible = ref(false);
 const isLoading = ref(true);
@@ -27,6 +28,7 @@ let dividerTimer: ReturnType<typeof setTimeout> | undefined;
 let mobileViewAllTimer: ReturnType<typeof setTimeout> | undefined;
 
 const showDividerAfterTitle = () => {
+    isBlogActive.value = true;
     if (dividerTimer) clearTimeout(dividerTimer);
     if (mobileViewAllTimer) clearTimeout(mobileViewAllTimer);
     dividerTimer = setTimeout(() => {
@@ -38,6 +40,7 @@ const showDividerAfterTitle = () => {
 };
 
 const hideDivider = () => {
+    isBlogActive.value = false;
     if (dividerTimer) clearTimeout(dividerTimer);
     if (mobileViewAllTimer) clearTimeout(mobileViewAllTimer);
     dividerVisible.value = false;
@@ -165,7 +168,7 @@ onUnmounted(() => {
             <div v-if="articles.length"
                 class="blog-list grid min-h-0 flex-1 grid-cols-1 grid-rows-4 gap-3 md:grid-rows-6 md:gap-0">
                 <AnimatedContent v-for="(article, index) in articles" :key="article.number" direction="vertical"
-                    :distance="35" section-anchor="blog" :delay="0.18 + index * 0.08"
+                    :distance="35" section-anchor="blog" :play-on-mount="isBlogActive" :delay="0.18 + index * 0.08"
                     class-name="blog-card min-h-0">
                     <a :href="article.link" target="_blank" rel="noopener noreferrer"
                         class="cursor-target group flex h-full min-h-0 flex-col justify-between rounded-2xl border border-white/10 bg-white/5 p-4 text-white transition-all duration-300 hover:border-white/20 hover:bg-white/10 md:rounded-none md:border-x-0 md:border-t-0 md:bg-transparent md:px-0 md:py-3 md:hover:bg-transparent md:hover:pl-3">

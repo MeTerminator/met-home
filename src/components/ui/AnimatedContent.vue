@@ -15,6 +15,7 @@ interface AnimatedContentProps {
     delay?: number;
     className?: string;
     alwaysPlay?: boolean;
+    playOnMount?: boolean;
     /** If provided, automatically derives trigger/reset/leave events: section:[anchor]:[action] */
     sectionAnchor?: string;
     /** Custom event name to trigger (re)play. */
@@ -148,6 +149,7 @@ onMounted(() => {
     if (trigger) window.addEventListener(trigger, handleTriggerEvent);
     if (reset) window.addEventListener(reset, handleResetEvent);
     if (leave) window.addEventListener(leave, handleLeaveEvent);
+    if (props.playOnMount) playAnimation();
 });
 
 watch(

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { } from 'vue';
 import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import Magentic from './ui/Magentic.vue';
 import { menuStore } from '../store/menu';
+import { HOME_ANCHOR } from '../lib/sectionNavigation';
 
 gsap.registerPlugin(CustomEase);
 
@@ -28,7 +28,8 @@ const onMenuToggle = () => {
   <header :class="['nav__container anime', className]">
     <nav class="nav__bar">
       <div class="max-w-maxWidth flex justify-between w-full relative">
-        <Magentic href="#" :strength="50"
+        <Magentic :href="`#${HOME_ANCHOR}`" :strength="50"
+          @click="menuStore.toggleMenu({ isMenuOpen: false })"
           :className="['nav__item text-xl font-bold hover:cursor-pointer cursor-target'].join(' ')"
           :style="{ color: color === 'Dark' ? 'var(--colorDark)' : 'var(--colorLight)' }">
           <div class="mask logo__anim flex items-center justify-center font-semibold gap-2">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted, nextTick } from 'vue';
 import { gsap } from 'gsap';
 import Header from '../Header.vue';
 import Bulge from '../ui/Bulge.vue';
@@ -16,7 +16,7 @@ const hoverTextRef = ref<InstanceType<typeof ScrambleText> | null>(null);
 // false = main side active (card on right 70%)
 // true  = furry side active (card on left 30%)
 const isFurry = ref(false);
-let isAnimating = false;
+let transition: gsap.core.Timeline | null = null;
 
 // Desktop refs
 const leftImgRef = ref<HTMLElement | null>(null);
@@ -28,16 +28,32 @@ const rightImgMobileRef = ref<HTMLElement | null>(null);
 
 const cardWrapperRef = ref<HTMLElement | null>(null);
 
-const isPortrait = ref(false);
+const isPortrait = ref(window.innerWidth <= 768);
 const showCardBlur = ref(false);
+const hasVisited = ref(false);
 
-const updatePortraitStatus = () => {
-    isPortrait.value = window.innerWidth <= 768;
+const syncArtwork = () => {
+    const main = isPortrait.value ? leftImgMobileRef.value : leftImgRef.value;
+    const furry = isPortrait.value ? rightImgMobileRef.value : rightImgRef.value;
+    const visible = isFurry.value ? furry : main;
+    const hidden = isFurry.value ? main : furry;
+    if (visible) gsap.set(visible, { clipPath: 'inset(0)', opacity: 1, zIndex: 2 });
+    if (hidden) gsap.set(hidden, { clipPath: 'inset(0 0 0 100%)', opacity: 0, zIndex: 1 });
+    if (cardWrapperRef.value) gsap.set(cardWrapperRef.value, { clearProps: 'left' });
+    gsap.set('.show-card__text-content, .show-card__label, .show-card__btn-toggle span', { clearProps: 'opacity' });
 };
 
-const onEntranceComplete = () => {
-    // Entrance pulse or other logic can go here
+const updatePortraitStatus = async () => {
+    const portrait = window.innerWidth <= 768;
+    if (portrait === isPortrait.value) return;
+    transition?.kill();
+    transition = null;
+    isPortrait.value = portrait;
+    await nextTick();
+    syncArtwork();
 };
+
+const loadArtwork = () => { hasVisited.value = true; };
 
 const onMouseEnter = () => {
     showCardBlur.value = true;
@@ -52,27 +68,22 @@ const resetBlur = () => {
 };
 
 onMounted(() => {
-    updatePortraitStatus();
     window.addEventListener('resize', updatePortraitStatus);
     window.addEventListener('section:show:reset', resetBlur);
 
-    // Initial state: Show Main Image
-    // Desktop
-    if (leftImgRef.value) gsap.set(leftImgRef.value, { clipPath: 'inset(0% 0% 0% 0%)', webkitClipPath: 'inset(0% 0% 0% 0%)', opacity: 1, zIndex: 2 });
-    if (rightImgRef.value) gsap.set(rightImgRef.value, { clipPath: 'inset(0% 0% 0% 100%)', webkitClipPath: 'inset(0% 0% 0% 100%)', opacity: 0, zIndex: 1 });
-    // Mobile
-    if (leftImgMobileRef.value) gsap.set(leftImgMobileRef.value, { clipPath: 'inset(0% 0% 0% 0%)', webkitClipPath: 'inset(0% 0% 0% 0%)', opacity: 1, zIndex: 2 });
-    if (rightImgMobileRef.value) gsap.set(rightImgMobileRef.value, { clipPath: 'inset(0% 0% 0% 100%)', webkitClipPath: 'inset(0% 0% 0% 100%)', opacity: 0, zIndex: 1 });
+    window.addEventListener('section:show:enter', loadArtwork, { once: true });
+    syncArtwork();
 });
 
 onUnmounted(() => {
+    transition?.kill();
+    window.removeEventListener('section:show:enter', loadArtwork);
     window.removeEventListener('resize', updatePortraitStatus);
     window.removeEventListener('section:show:reset', resetBlur);
 });
 
-async function toggle() {
-    if (isAnimating) return;
-    isAnimating = true;
+function toggle() {
+    if (transition) return;
 
     const enteringFurry = !isFurry.value;
     const cardWrapper = cardWrapperRef.value;
@@ -82,9 +93,9 @@ async function toggle() {
     const mMainImg = leftImgMobileRef.value;
     const mFurryImg = rightImgMobileRef.value;
 
-    const tl = gsap.timeline({
+    const tl = transition = gsap.timeline({
         onComplete: () => {
-            isAnimating = false;
+            transition = null;
         }
     });
 
@@ -163,17 +174,16 @@ const moveNext = () => {
             <!-- ── Background Images (Desktop Only Viewport) ── -->
             <div class="show-bg-viewport" v-if="!isPortrait">
                 <div ref="leftImgRef" class="show-bg-panel show-bg--main">
-                    <img data-src="/img/met-main-bg.webp" alt="" draggable="false" />
+                    <img :src="hasVisited ? '/img/met-main-bg.webp' : undefined" alt="" draggable="false" />
                 </div>
                 <div ref="rightImgRef" class="show-bg-panel show-bg--furry">
-                    <img data-src="/img/met-furry-bg.webp" alt="" draggable="false" />
+                    <img :src="hasVisited ? '/img/met-furry-bg.webp' : undefined" alt="" draggable="false" />
                 </div>
             </div>
 
             <!-- ── Floating Card ── -->
             <div ref="cardWrapperRef" class="show-card-wrapper" :class="isFurry ? 'is-left' : 'is-right'">
-                <AnimatedContent direction="vertical" :distance="80" sectionAnchor="show"
-                    @complete="onEntranceComplete">
+                <AnimatedContent direction="vertical" :distance="80" sectionAnchor="show">
                     <Tilted :width="isPortrait ? '100%' : '450px'" height="80%" :rotateAmplitude="10" :scale="true"
                         :disabled="isPortrait" cardClass="h-full">
                         <BorderGlow :class="[
@@ -196,11 +206,11 @@ const moveNext = () => {
                                         class="relative w-full h-full rounded-xl overflow-hidden shadow-lg bg-gray-100">
                                         <div ref="leftImgMobileRef"
                                             class="absolute inset-0 w-full h-full overflow-hidden">
-                                            <img data-src="/img/met-main-bg.webp" alt="" class="w-full h-full object-cover">
+                                            <img :src="hasVisited ? '/img/met-main-bg.webp' : undefined" alt="" class="w-full h-full object-cover">
                                         </div>
                                         <div ref="rightImgMobileRef"
                                             class="absolute inset-0 w-full h-full overflow-hidden">
-                                            <img data-src="/img/met-furry-bg.webp" alt="" class="w-full h-full object-cover">
+                                            <img :src="hasVisited ? '/img/met-furry-bg.webp' : undefined" alt="" class="w-full h-full object-cover">
                                         </div>
                                     </div>
                                 </div>

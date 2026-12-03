@@ -1,26 +1,22 @@
-
 /**
- * Finds the first scrollable ancestor or descendant of an element.
+ * Finds the scrollable element under the gesture within the directive root.
  */
-function findScrollableElement(el: HTMLElement): HTMLElement {
+function findScrollableElement(el: HTMLElement, origin: EventTarget | null): HTMLElement | null {
   const isScrollable = (node: HTMLElement) => {
     if (node.scrollHeight <= node.clientHeight) return false;
     const style = window.getComputedStyle(node);
     const overflowY = style.overflowY;
-    return overflowY === 'auto' || overflowY === 'scroll' || node.classList.contains('am-lyric') || node.classList.contains('amll-lyric-player');
+    return overflowY === 'auto' || overflowY === 'scroll';
   };
 
-  if (isScrollable(el)) return el;
-
-  const descendants = el.querySelectorAll('*');
-  for (let i = 0; i < descendants.length; i++) {
-    const child = descendants[i] as HTMLElement;
-    if (isScrollable(child)) {
-      return child;
-    }
+  let node = origin instanceof Element ? origin : el;
+  while (el.contains(node)) {
+    if (node instanceof HTMLElement && isScrollable(node)) return node;
+    if (node === el || !node.parentElement) break;
+    node = node.parentElement;
   }
 
-  return el;
+  return null;
 }
 
 /**
@@ -37,32 +33,13 @@ export function registerScrollChaining(el: HTMLElement) {
   let wasAtBottom = false;
 
   const handleWheel = (e: WheelEvent) => {
-    const target = findScrollableElement(el);
+    if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+    const target = findScrollableElement(el, e.target);
+    if (!target) return;
     const { scrollTop, scrollHeight, clientHeight } = target;
-    const isScrollable = scrollHeight > clientHeight;
 
-    if (!isScrollable) {
-      // Let the wheel event bubble so fullpage.js handles it
-      return;
-    }
-
-    const isAtTop = scrollTop <= 0;
-    const isAtBottom = scrollTop + clientHeight >= scrollHeight - 1;
-
-    // e.deltaY > 0 is scrolling down (page goes up)
-    // e.deltaY < 0 is scrolling up (page goes down)
-    if (e.deltaY < 0 && isAtTop) {
-      if ((window as any).fullpage_api) {
-        (window as any).fullpage_api.moveSectionUp();
-      }
-    } else if (e.deltaY > 0 && isAtBottom) {
-      if ((window as any).fullpage_api) {
-        (window as any).fullpage_api.moveSectionDown();
-      }
-    } else {
-      // Scroll internally, stop propagation so fullpage.js doesn't transition
-      e.stopPropagation();
-    }
+    const atBoundary = e.deltaY < 0 ? scrollTop <= 0 : scrollTop + clientHeight >= scrollHeight - 1;
+    if (!atBoundary) e.stopPropagation();
   };
 
   const handleTouchStart = (e: TouchEvent) => {
@@ -71,15 +48,18 @@ export function registerScrollChaining(el: HTMLElement) {
       touchStartX = e.touches[0].clientX;
       hasTriggeredTransition = false;
 
-      const target = findScrollableElement(el);
-      const { scrollTop, scrollHeight, clientHeight } = target;
-      wasAtTop = scrollTop <= 0;
-      wasAtBottom = scrollTop + clientHeight >= scrollHeight - 1;
+      const target = findScrollableElement(el, e.target);
+      wasAtTop = !!target && target.scrollTop <= 0;
+      wasAtBottom = !!target && target.scrollTop + target.clientHeight >= target.scrollHeight - 1;
     }
   };
 
   const handleTouchMove = (e: TouchEvent) => {
-    if (e.touches.length !== 1 || hasTriggeredTransition) return;
+    if (e.touches.length !== 1) return;
+    if (hasTriggeredTransition) {
+      e.stopPropagation();
+      return;
+    }
 
     const currentY = e.touches[0].clientY;
     const currentX = e.touches[0].clientX;
@@ -90,45 +70,22 @@ export function registerScrollChaining(el: HTMLElement) {
     if (Math.abs(deltaY) < Math.abs(deltaX)) return;
 
     const threshold = 40; // minimum swipe distance to trigger section switch
-    const target = findScrollableElement(el);
-    const { scrollHeight, clientHeight } = target;
-    const isScrollable = scrollHeight > clientHeight;
+    if (!findScrollableElement(el, e.target)) return;
 
-    if (!isScrollable) {
-      // If content is not scrollable, swipe gesture transitions section directly
-      if (deltaY > threshold) {
-        hasTriggeredTransition = true;
-        if ((window as any).fullpage_api) {
-          (window as any).fullpage_api.moveSectionDown();
-        }
-      } else if (deltaY < -threshold) {
-        hasTriggeredTransition = true;
-        if ((window as any).fullpage_api) {
-          (window as any).fullpage_api.moveSectionUp();
-        }
-      }
-      return;
-    }
-
-    if (deltaY > threshold && wasAtBottom) {
+    e.stopPropagation();
+    if ((deltaY > threshold && wasAtBottom) || (deltaY < -threshold && wasAtTop)) {
+      const api = (window as Window & {
+        fullpage_api?: { moveSectionDown(): void; moveSectionUp(): void };
+      }).fullpage_api;
+      if (!api) return;
       hasTriggeredTransition = true;
-      e.preventDefault();
-      if ((window as any).fullpage_api) {
-        (window as any).fullpage_api.moveSectionDown();
-      }
-    } else if (deltaY < -threshold && wasAtTop) {
-      hasTriggeredTransition = true;
-      e.preventDefault();
-      if ((window as any).fullpage_api) {
-        (window as any).fullpage_api.moveSectionUp();
-      }
-    } else {
-      // Scroll internally, stop propagation so fullpage.js doesn't transition
-      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+      if (deltaY > 0) api.moveSectionDown();
+      else api.moveSectionUp();
     }
   };
 
-  el.addEventListener('wheel', handleWheel, { passive: false });
+  el.addEventListener('wheel', handleWheel, { passive: true });
   el.addEventListener('touchstart', handleTouchStart, { passive: true });
   el.addEventListener('touchmove', handleTouchMove, { passive: false });
 

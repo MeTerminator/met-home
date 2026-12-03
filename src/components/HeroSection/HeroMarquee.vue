@@ -16,6 +16,7 @@ onMounted(() => {
 
     const clones = elements.map((el) => {
       const clone = el.cloneNode(true) as HTMLElement;
+      clone.setAttribute('aria-hidden', 'true');
       el.parentNode?.appendChild(clone);
       return clone;
     });
@@ -46,19 +47,21 @@ onMounted(() => {
 
     window.addEventListener('resize', onResize);
 
-    return { tl, onResize };
+    return () => {
+      tl.kill();
+      window.removeEventListener('resize', onResize);
+      clones.forEach(clone => clone.remove());
+    };
   }
 
-  let rollup: any;
-  setTimeout(() => {
-    rollup = roll('.rollingText', { duration: 15 });
+  let stopRoll: (() => void) | undefined;
+  const startTimer = setTimeout(() => {
+    stopRoll = roll('.rollingText', { duration: 15 });
   }, 100);
 
   onUnmounted(() => {
-    gsap.killTweensOf('.rollingText');
-    if (rollup) {
-      window.removeEventListener('resize', rollup.onResize);
-    }
+    clearTimeout(startTimer);
+    stopRoll?.();
   });
 });
 </script>

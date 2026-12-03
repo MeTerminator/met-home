@@ -30,6 +30,7 @@ export const useMusicStore = () => {
         isPlaylistOpen: false,
     });
 
+    let lyricRequest: AbortController | undefined;
     let audio: HTMLAudioElement | null = null;
 
     if (typeof window !== 'undefined') {
@@ -41,7 +42,7 @@ export const useMusicStore = () => {
         });
 
         audio.addEventListener('durationchange', () => {
-            if (audio) state.duration = audio.duration * 1000;
+            if (audio) state.duration = Number.isFinite(audio.duration) ? audio.duration * 1000 : 0;
         });
 
         audio.addEventListener('play', () => {
@@ -71,26 +72,31 @@ export const useMusicStore = () => {
     };
 
     const fetchLyricsData = async (mid: string) => {
+        lyricRequest?.abort();
+        const request = new AbortController();
+        lyricRequest = request;
         state.lyrics = [];
         state.isLoadingLyrics = true;
+
         try {
-            const { fetchLyrics: fetchRawLyrics, parseQrcData } = await import('../lib/music');
-            const lyricsResponse = await fetchRawLyrics(mid);
-            if (lyricsResponse) {
-                state.lyrics = parseQrcData(lyricsResponse);
-                console.log("Store: Lyrics loaded successfully", state.lyrics.length, "lines");
-            }
+            const { fetchLyrics, parseQrcData } = await import('../lib/music');
+            const response = await fetchLyrics(mid, request.signal);
+            if (!request.signal.aborted && response) state.lyrics = parseQrcData(response);
         } catch (error) {
-            console.error('Failed to fetch lyrics:', error);
-            state.lyrics = [];
+            if (!request.signal.aborted) console.error('Failed to fetch lyrics:', error);
         } finally {
-            state.isLoadingLyrics = false;
+            if (lyricRequest === request) {
+                lyricRequest = undefined;
+                state.isLoadingLyrics = false;
+            }
         }
     };
 
     const playSong = (index: number) => {
         if (index < 0 || index >= state.playlist.length) return;
         state.currentSongIndex = index;
+        state.currentTime = 0;
+        state.duration = 0;
         const song = state.playlist[index];
         if (audio) {
             audio.src = song.url;
@@ -100,7 +106,7 @@ export const useMusicStore = () => {
     };
 
     const togglePlay = () => {
-        if (!audio) return;
+        if (!audio || state.playlist.length === 0) return;
         if (state.isPlaying) {
             audio.pause();
         } else {
@@ -148,7 +154,9 @@ export const useMusicStore = () => {
     };
 
     const seek = (timeMs: number) => {
-        if (audio) audio.currentTime = timeMs / 1000;
+        if (audio && Number.isFinite(timeMs) && state.duration > 0) {
+            audio.currentTime = Math.min(state.duration, Math.max(0, timeMs)) / 1000;
+        }
     };
 
     return {

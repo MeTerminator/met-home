@@ -649,7 +649,8 @@ const setupAnimation = () => {
   container.addEventListener('mouseleave', onMouseLeave);
   if (props.scanOnClick) container.addEventListener('click', onClick);
   const removeOrientation = props.enableGyro ? subscribeDeviceOrientation(onDeviceOrientation) : () => {};
-  window.addEventListener('resize', onResize);
+  const resizeObserver = new ResizeObserver(onResize);
+  resizeObserver.observe(container);
 
   // Face detection
   let stopFaceDetection = false;
@@ -878,7 +879,7 @@ const setupAnimation = () => {
     container.removeEventListener('mouseleave', onMouseLeave);
     container.removeEventListener('click', onClick);
     removeOrientation();
-    window.removeEventListener('resize', onResize);
+    resizeObserver.disconnect();
 
     unwatchWebcam();
     unwatchModels();

@@ -19,6 +19,7 @@ const isDesktop = () => {
 };
 
 const magnet = ref<HTMLElement | null>(null);
+let cleanup: (() => void) | undefined;
 
 onMounted(() => {
   if (!magnet.value) return;
@@ -31,8 +32,16 @@ onMounted(() => {
     magnetButton.addEventListener('mouseout', handleMagnetOut);
   }
 
+  const targets = [magnetButton, shapka, shapkaBg].filter(target => target !== null);
+  cleanup = () => {
+    magnetButton.removeEventListener('mousemove', handleMagnetMove);
+    magnetButton.removeEventListener('mouseout', handleMagnetOut);
+    gsap.killTweensOf(targets);
+  };
+
   function handleMagnetOut() {
-    gsap.to([magnetButton, shapka, shapkaBg], {
+    gsap.to(targets, {
+      overwrite: true,
       x: 0,
       y: 0,
       ease: 'elastic.out(1,0.4)',
@@ -48,6 +57,7 @@ onMounted(() => {
     gsap.to(magnetButton, {
       x: magneticWidth * props.strength,
       y: magneticHeight * props.strength,
+      overwrite: true,
       ease: 'power2.out',
       duration: 1,
     });
@@ -56,6 +66,7 @@ onMounted(() => {
       gsap.to(shapka, {
         x: magneticWidth * (props.strength / 2),
         y: magneticHeight * (props.strength / 2),
+        overwrite: true,
         ease: 'power2.out',
         duration: 1,
       });
@@ -65,6 +76,7 @@ onMounted(() => {
       gsap.to(shapkaBg, {
         x: -magneticWidth * (props.strength / 2),
         y: -magneticHeight * (props.strength / 2),
+        overwrite: true,
         ease: 'power2.out',
         duration: 1,
       });
@@ -72,12 +84,7 @@ onMounted(() => {
   }
 });
 
-onUnmounted(() => {
-  if (magnet.value) {
-    magnet.value.removeEventListener('mousemove', () => { });
-    magnet.value.removeEventListener('mouseout', () => { });
-  }
-});
+onUnmounted(() => cleanup?.());
 </script>
 
 <template>
