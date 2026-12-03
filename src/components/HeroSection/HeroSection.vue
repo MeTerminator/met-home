@@ -11,7 +11,7 @@ const sectionRef = ref<HTMLDivElement | null>(null);
 <template>
   <section ref="sectionRef"
     class="section section__1 darkGradient first relative z-0 text-(--colorLight) h-full w-full">
-    <Bulge type="Light" />
+    <Bulge />
     <Header color="Light" />
     <HeroWrapper />
     <ImageSequence :sectionElement="sectionRef" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue';
+import { computed, defineAsyncComponent, shallowRef } from 'vue';
+import type { LyricLineMouseEvent, LyricPlayerBase } from '@applemusic-like-lyrics/core';
 import { musicStore } from '../../store/music';
 import '@applemusic-like-lyrics/core/style.css';
 
@@ -9,7 +10,7 @@ const LyricPlayer = defineAsyncComponent(() =>
 
 const { state, seek: seekStore } = musicStore;
 
-// No unused refs
+const playerRef = shallowRef<{ lyricPlayer?: LyricPlayerBase } | null>(null);
 
 const lyricPlayerStyles = computed(() => ({
     '--amll-lp-font-size': '2rem',
@@ -25,41 +26,53 @@ const amLyricsData = computed(() => {
     return JSON.parse(JSON.stringify(state.lyrics));
 });
 
-const handleLineClick = (line: any) => {
-    const startTime = line?.line?.lyricLine?.startTime;
-    if (startTime !== undefined) {
-        seekStore(startTime);
-    }
+const handleLineClick = (event: LyricLineMouseEvent) => {
+    const time = seekStore(event.line.getLine().startTime);
+    const player = playerRef.value?.lyricPlayer;
+    if (time === undefined || !player) return;
+
+    player.resetScroll();
+    // AMLL 0.2 picks the alignment index before updating its buffered lines.
+    player.setCurrentTime(time, true);
+    player.setCurrentTime(time, true);
+    void player.calcLayout(true);
 };
 
-let touchStart: { x: number; y: number } | null = null;
+let touchStart: { x: number; y: number; target: Element } | null = null;
 
 const handleTouchStart = (event: TouchEvent) => {
-    if (event.touches.length !== 1) {
+    if (event.touches.length !== 1 || !(event.target instanceof Element)) {
         touchStart = null;
         return;
     }
     const touch = event.touches[0];
-    touchStart = { x: touch.clientX, y: touch.clientY };
+    touchStart = { x: touch.clientX, y: touch.clientY, target: event.target };
 };
 
 const handleTouchEnd = (event: TouchEvent) => {
     if (!touchStart || event.changedTouches.length !== 1) return;
     const touch = event.changedTouches[0];
     const moved = Math.hypot(touch.clientX - touchStart.x, touch.clientY - touchStart.y);
+    const { target } = touchStart;
     touchStart = null;
     if (moved > 12) return;
 
     // AMLL handles lyric-row activation as a click, while its custom touch
     // scrolling prevents browsers from synthesizing one after a tap.
-    const target = document.elementFromPoint(touch.clientX, touch.clientY);
-    target?.dispatchEvent(new MouseEvent('click', {
-        bubbles: true,
-        cancelable: true,
-        view: window,
-        clientX: touch.clientX,
-        clientY: touch.clientY,
-    }));
+    if (!playerRef.value?.lyricPlayer?.getElement().contains(target)) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+
+    // Let the last momentum frame from a preceding swipe finish before seeking.
+    requestAnimationFrame(() => {
+        target.dispatchEvent(new MouseEvent('click', {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            clientX: touch.clientX,
+            clientY: touch.clientY,
+        }));
+    });
 };
 </script>
 
@@ -71,7 +84,7 @@ const handleTouchEnd = (event: TouchEvent) => {
             Loading lyrics...
         </div>
         <div v-else-if="amLyricsData.length > 0" class="w-full h-full">
-            <LyricPlayer :lyric-lines="amLyricsData" :current-time="state.currentTime"
+            <LyricPlayer ref="playerRef" :lyric-lines="amLyricsData" :current-time="state.currentTime"
                 :playing="state.isPlaying" :enableSpring="true" :enableScale="true" :alignPosition="0.25"
                 :enableBlur="true" :style="lyricPlayerStyles" class="am-lyric" @line-click="handleLineClick" />
         </div>

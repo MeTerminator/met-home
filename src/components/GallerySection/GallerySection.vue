@@ -126,7 +126,7 @@ onUnmounted(() => {
 <template>
     <section
         class="section gallery-section lightGradient relative h-full w-full overflow-hidden px-0! pb-8 pt-24 text-black">
-        <Bulge type="Dark" />
+        <Bulge />
         <Header color="Dark" />
 
         <div ref="galleryStageRef" class="gallery-stage relative z-10 flex h-full w-full flex-col justify-center gap-3"

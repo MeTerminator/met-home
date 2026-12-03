@@ -69,7 +69,7 @@ onUnmounted(() => {
 <template>
     <section
         class="section contact-section darkGradient relative w-full h-full overflow-hidden flex flex-col pt-32 pb-20 px-6 lg:px-12">
-        <Bulge type="Light" />
+        <Bulge />
         <Header color="Light" />
 
         <div

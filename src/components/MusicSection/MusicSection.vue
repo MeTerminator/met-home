@@ -42,7 +42,7 @@ onUnmounted(() => {
 <template>
     <section
         class="section music-section relative w-full h-full min-h-screen bg-white overflow-hidden flex flex-col pt-24 pb-12 px-6 lg:px-12">
-        <Bulge type="Dark" />
+        <Bulge />
         <Header color="Dark" />
 
         <div class="relative z-10 w-full flex flex-col items-center pt-1">

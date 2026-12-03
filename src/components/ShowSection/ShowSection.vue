@@ -30,7 +30,7 @@ const cardWrapperRef = ref<HTMLElement | null>(null);
 
 const isPortrait = ref(window.innerWidth <= 768);
 const showCardBlur = ref(false);
-const hasVisited = ref(false);
+const shouldLoadArtwork = ref(false);
 
 const syncArtwork = () => {
     const main = isPortrait.value ? leftImgMobileRef.value : leftImgRef.value;
@@ -53,7 +53,7 @@ const updatePortraitStatus = async () => {
     syncArtwork();
 };
 
-const loadArtwork = () => { hasVisited.value = true; };
+const loadArtwork = () => { shouldLoadArtwork.value = true; };
 
 const onMouseEnter = () => {
     showCardBlur.value = true;
@@ -71,13 +71,13 @@ onMounted(() => {
     window.addEventListener('resize', updatePortraitStatus);
     window.addEventListener('section:show:reset', resetBlur);
 
-    window.addEventListener('section:show:enter', loadArtwork, { once: true });
+    window.addEventListener('section:show:prepare', loadArtwork, { once: true });
     syncArtwork();
 });
 
 onUnmounted(() => {
     transition?.kill();
-    window.removeEventListener('section:show:enter', loadArtwork);
+    window.removeEventListener('section:show:prepare', loadArtwork);
     window.removeEventListener('resize', updatePortraitStatus);
     window.removeEventListener('section:show:reset', resetBlur);
 });
@@ -167,17 +167,17 @@ const moveNext = () => {
     <section
         class="section music-section relative w-full h-full min-h-screen bg-white overflow-hidden flex flex-col pt-24 pb-12 px-6 lg:px-12"
         :style="{ paddingInline: '0 !important' }">
-        <Bulge type="Dark" />
+        <Bulge />
         <Header color="Dark" />
 
         <div v-scroll-chain class="show-content-container">
             <!-- ── Background Images (Desktop Only Viewport) ── -->
             <div class="show-bg-viewport" v-if="!isPortrait">
                 <div ref="leftImgRef" class="show-bg-panel show-bg--main">
-                    <img :src="hasVisited ? '/img/met-main-bg.webp' : undefined" alt="" draggable="false" />
+                    <img :src="shouldLoadArtwork ? '/img/met-main-bg.webp' : undefined" alt="" draggable="false" />
                 </div>
                 <div ref="rightImgRef" class="show-bg-panel show-bg--furry">
-                    <img :src="hasVisited ? '/img/met-furry-bg.webp' : undefined" alt="" draggable="false" />
+                    <img :src="shouldLoadArtwork ? '/img/met-furry-bg.webp' : undefined" alt="" draggable="false" />
                 </div>
             </div>
 
@@ -205,12 +205,12 @@ const moveNext = () => {
                                     <div
                                         class="relative w-full h-full rounded-xl overflow-hidden shadow-lg bg-gray-100">
                                         <div ref="leftImgMobileRef"
-                                            class="absolute inset-0 w-full h-full overflow-hidden">
-                                            <img :src="hasVisited ? '/img/met-main-bg.webp' : undefined" alt="" class="w-full h-full object-cover">
+                                            class="show-bg--main absolute inset-0 w-full h-full overflow-hidden">
+                                            <img :src="shouldLoadArtwork ? '/img/met-main-bg.webp' : undefined" alt="" class="w-full h-full object-cover">
                                         </div>
                                         <div ref="rightImgMobileRef"
-                                            class="absolute inset-0 w-full h-full overflow-hidden">
-                                            <img :src="hasVisited ? '/img/met-furry-bg.webp' : undefined" alt="" class="w-full h-full object-cover">
+                                            class="show-bg--furry absolute inset-0 w-full h-full overflow-hidden">
+                                            <img :src="shouldLoadArtwork ? '/img/met-furry-bg.webp' : undefined" alt="" class="w-full h-full object-cover">
                                         </div>
                                     </div>
                                 </div>
@@ -324,6 +324,21 @@ const moveNext = () => {
     width: 100%;
     height: 100%;
     overflow: hidden;
+}
+
+/* Keep a small preview visible until the full-size illustration is decoded. */
+.show-bg--main,
+.show-bg--furry {
+    background-position: center;
+    background-size: cover;
+}
+
+.show-bg--main {
+    background-image: url('/img/met-main-bg-preview.webp');
+}
+
+.show-bg--furry {
+    background-image: url('/img/met-furry-bg-preview.webp');
 }
 
 .show-bg-panel img {

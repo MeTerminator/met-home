@@ -18,7 +18,7 @@ const onMouseLeave = () => {
 
 <template>
   <section class="section section__5 third darkGradient h-full w-full relative isolation">
-    <Bulge type="Light" />
+    <Bulge />
     <Header color="Light" />
 
     <div class="relative z-50 flex items-center justify-center w-full h-full max-w-[1200px] mx-auto">

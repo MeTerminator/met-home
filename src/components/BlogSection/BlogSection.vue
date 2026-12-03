@@ -138,7 +138,7 @@ onUnmounted(() => {
 <template>
     <section
         class="section blog-section darkGradient relative h-full w-full overflow-hidden px-6 pb-10 pt-28 text-white lg:px-12">
-        <Bulge type="Light" />
+        <Bulge />
         <Header color="Light" />
 
         <div

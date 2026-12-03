@@ -154,9 +154,11 @@ export const useMusicStore = () => {
     };
 
     const seek = (timeMs: number) => {
-        if (audio && Number.isFinite(timeMs) && state.duration > 0) {
-            audio.currentTime = Math.min(state.duration, Math.max(0, timeMs)) / 1000;
-        }
+        if (!audio || !Number.isFinite(timeMs) || state.duration <= 0) return;
+        const target = Math.round(Math.min(state.duration, Math.max(0, timeMs)));
+        audio.currentTime = target / 1000;
+        state.currentTime = target;
+        return target;
     };
 
     return {
