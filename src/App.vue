@@ -2,7 +2,6 @@
 import { gsap } from 'gsap';
 import { CustomEase } from 'gsap/CustomEase';
 import { onMounted, ref, computed, onUnmounted } from 'vue';
-import GlobalLoading from './components/GlobalLoading.vue';
 import Cursor from './components/Cursor.vue';
 import HeaderNavigation from './components/HeaderNavigation.vue';
 import HeroSection from './components/HeroSection/HeroSection.vue';
@@ -23,7 +22,7 @@ const dispatchSectionEvent = (anchor: string, action: 'enter' | 'reset' | 'exit'
 };
 
 
-const isMobile = ref(false);
+const isMobile = ref(window.innerWidth <= 850);
 
 const updateMobileStatus = () => {
   isMobile.value = typeof window !== 'undefined' && window.innerWidth <= 850;
@@ -113,7 +112,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <GlobalLoading />
   <Cursor />
   <HeaderNavigation />
   <ReloadPrompt />

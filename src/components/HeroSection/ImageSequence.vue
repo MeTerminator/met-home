@@ -7,32 +7,35 @@ const props = defineProps<{
   sectionElement: HTMLElement | null;
 }>();
 
-const canvasRef = ref<HTMLCanvasElement | null>(null);
+const frameImage = ref<HTMLImageElement | null>(null);
+let dispose: (() => void) | undefined;
 
 onMounted(() => {
-  const canvas = canvasRef.value;
-  if (!canvas) return;
-  const context = canvas.getContext('2d');
-
   const frameCount = 121;
-  const currentFrame = (index: number) => `/met-hero-modal/${index.toString().padStart(3, '0')}.avif`;
-
-  const images: HTMLImageElement[] = [];
   const state = { frame: 60 };
+  let displayed = 60;
+  let loading = false;
+  let disposed = false;
 
-  for (let i = 0; i < frameCount; i++) {
-    const img = new Image();
-    img.onload = () => {
-      if (i === state.frame) render();
-    };
-    img.src = currentFrame(i);
-    images.push(img);
-  }
-
-  function render() {
-    if (!context || !canvas) return;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(images[state.frame], 0, 0);
+  // Coalesce movement while an image decodes and keep the last good frame visible.
+  async function render() {
+    const frame = state.frame;
+    if (disposed || loading || frame === displayed || !frameImage.value) return;
+    loading = true;
+    const image = new Image();
+    image.src = `/met-hero-modal/${String(frame).padStart(3, '0')}.avif`;
+    try {
+      await image.decode();
+      if (!disposed && frameImage.value) {
+        frameImage.value.src = image.src;
+        displayed = frame;
+      }
+    } catch {
+      // A later movement can retry a missing frame.
+    } finally {
+      loading = false;
+      if (state.frame !== frame) void render();
+    }
   }
 
   let removeOrientation: (() => void) | undefined;
@@ -54,6 +57,7 @@ onMounted(() => {
 
       gsap.to(state, {
         frame: nextFrame,
+        overwrite: true,
         snap: 'frame',
         ease: 'none',
         duration: 0.2,
@@ -70,6 +74,7 @@ onMounted(() => {
       const mappedX = gsap.utils.clamp(0, frameCount - 1, ((event.gamma + 30) / 60) * (frameCount - 1));
       gsap.to(state, {
         frame: Math.round(mappedX),
+        overwrite: true,
         snap: 'frame',
         ease: 'none',
         duration: 0.2,
@@ -84,17 +89,19 @@ onMounted(() => {
 
   initEvents();
 
-  onUnmounted(() => {
+  dispose = () => {
+    disposed = true;
     gsap.killTweensOf(state);
     window.removeEventListener('mousemove', handleMouseMove);
     removeOrientation?.();
-  });
+  };
 });
+onUnmounted(() => dispose?.());
 </script>
 
 <template>
   <div class="contrast-110 absolute left-0 top-0 z-10 flex h-full w-full items-center justify-center overflow-hidden">
-    <canvas ref="canvasRef" width="1024" height="1024" id="hero-lightpass"
-      class="max-w-full max-h-[85dvh] w-auto h-auto object-contain"></canvas>
+    <img ref="frameImage" src="/met-hero-modal/060.avif" fetchpriority="high" alt="" width="1024" height="1024" id="hero-lightpass"
+      class="max-w-full max-h-[85dvh] w-auto h-auto object-contain" />
   </div>
 </template>

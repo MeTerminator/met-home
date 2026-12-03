@@ -25,7 +25,7 @@ const handleSelect = (index: number) => {
                 <div
                     class="p-4 border-b border-black/5 flex justify-between items-center bg-white/50 backdrop-blur-xl sticky top-0 z-10">
                     <h3 class="font-bold text-black">Playlist</h3>
-                    <button @click="togglePlaylist"
+                    <button aria-label="Close playlist" @click="togglePlaylist"
                         class="cursor-target text-black/40 hover:text-black transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -52,7 +52,7 @@ const handleSelect = (index: number) => {
         </Transition>
 
         <!-- Toggle Button (FAB) -->
-        <button v-if="!hideFab" @click="togglePlaylist"
+        <button aria-label="Toggle playlist" :aria-expanded="state.isPlaylistOpen" v-if="!hideFab" @click="togglePlaylist"
             class="cursor-target w-14 h-14 rounded-full bg-red-600 text-white shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all pointer-events-auto hover:bg-red-500">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />

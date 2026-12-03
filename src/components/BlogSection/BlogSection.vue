@@ -118,10 +118,11 @@ onMounted(() => {
     window.addEventListener('section:blog:enter', showDividerAfterTitle);
     window.addEventListener('section:blog:reset', hideDivider);
     window.addEventListener('section:blog:exit', hideDivider);
-    void loadFeed();
+    window.addEventListener('section:blog:enter', loadFeed, { once: true });
 });
 
 onUnmounted(() => {
+    window.removeEventListener('section:blog:enter', loadFeed);
     feedController?.abort();
     if (dividerTimer) clearTimeout(dividerTimer);
     if (mobileViewAllTimer) clearTimeout(mobileViewAllTimer);

@@ -35,7 +35,8 @@ const onMenuToggle = () => {
             MeT-Home
           </div>
         </Magentic>
-        <Magentic :strength="50" :className="['nav__item h-8 w-8 cursor-pointer items-center'].join(' ')"
+        <Magentic as="button" :aria-label="mode === 'cross' ? 'Close menu' : 'Open menu'" aria-controls="headerNavigation"
+          :aria-expanded="menuStore.state.isMenuOpen" :strength="50" :className="['nav__item h-8 w-8 cursor-pointer items-center'].join(' ')"
           :style="{ color: color === 'Dark' ? 'var(--colorDark)' : 'var(--colorLight)' }" @click="onMenuToggle">
           <div
             :class="['flex h-[0.9rem] w-full flex-col justify-between', mode === 'cross' ? 'scale-[.90] justify-center' : '']">

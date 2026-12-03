@@ -163,10 +163,10 @@ const moveNext = () => {
             <!-- ── Background Images (Desktop Only Viewport) ── -->
             <div class="show-bg-viewport" v-if="!isPortrait">
                 <div ref="leftImgRef" class="show-bg-panel show-bg--main">
-                    <img src="/img/met-main-bg.webp" alt="" draggable="false" />
+                    <img data-src="/img/met-main-bg.webp" alt="" draggable="false" />
                 </div>
                 <div ref="rightImgRef" class="show-bg-panel show-bg--furry">
-                    <img src="/img/met-furry-bg.webp" alt="" draggable="false" />
+                    <img data-src="/img/met-furry-bg.webp" alt="" draggable="false" />
                 </div>
             </div>
 
@@ -196,11 +196,11 @@ const moveNext = () => {
                                         class="relative w-full h-full rounded-xl overflow-hidden shadow-lg bg-gray-100">
                                         <div ref="leftImgMobileRef"
                                             class="absolute inset-0 w-full h-full overflow-hidden">
-                                            <img src="/img/met-main-bg.webp" alt="" class="w-full h-full object-cover">
+                                            <img data-src="/img/met-main-bg.webp" alt="" class="w-full h-full object-cover">
                                         </div>
                                         <div ref="rightImgMobileRef"
                                             class="absolute inset-0 w-full h-full overflow-hidden">
-                                            <img src="/img/met-furry-bg.webp" alt="" class="w-full h-full object-cover">
+                                            <img data-src="/img/met-furry-bg.webp" alt="" class="w-full h-full object-cover">
                                         </div>
                                     </div>
                                 </div>

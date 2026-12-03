@@ -87,7 +87,7 @@ watch(
     <Header mode="cross" class="headerAnimate" :color="menuStore.state.color === 'Light' ? 'Dark' : 'Light'" />
     <div ref="gridContainerRef" class="w-full h-full absolute top-0 left-0 z-0"
       :style="menuStore.state.color === 'Dark' ? { mixBlendMode: 'screen' } : {}">
-      <GridScan :key="menuStore.state.color" :line-thickness="0.001" :grid-scale="0.1" :line-jitter="0.1"
+      <GridScan v-if="menuStore.state.isMenuOpen" :key="menuStore.state.color" :line-thickness="0.001" :grid-scale="0.1" :line-jitter="0.1"
         :lines-color="menuStore.state.color === 'Light' ? '#392e4e' : '#ffffff'"
         :scan-color="menuStore.state.color === 'Light' ? '#F52C1B' : '#5636FF'" :enable-post="true"
         :chromatic-aberration="0.001" :noise-intensity="0.01" :scan-glow="0.5" :scan-softness="2" :enable-webcam="false"

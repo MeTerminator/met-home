@@ -144,15 +144,15 @@ onUnmounted(() => {
                 class="gallery-row relative z-10 w-full overflow-hidden opacity-0">
                 <div class="gallery-track flex w-max will-change-transform" :class="{ 'gallery-track--reverse': row.reverse }">
                     <div v-for="copyIndex in 2" :key="copyIndex" class="gallery-group flex shrink-0">
-                        <a v-for="(item, index) in row.items" :key="`${copyIndex}-${item.id}`" :href="links.ocpic"
+                        <a v-for="item in row.items" :key="`${copyIndex}-${item.id}`" :href="links.ocpic"
                             target="_blank" rel="noopener noreferrer"
                             class="gallery-item group cursor-target shrink-0 overflow-hidden rounded-2xl border border-black/10 bg-black/5 md:rounded-3xl"
                             :style="{ '--item-aspect': item.width / item.height }"
                             :aria-hidden="copyIndex === 2 ? 'true' : undefined" :tabindex="copyIndex === 2 ? -1 : 0">
                             <GlareHover class-name="h-full w-full" :glare-opacity="0.38" :glare-angle="-35"
                                 :glare-size="300" :transition-duration="900">
-                                <img :src="item.src" :alt="copyIndex === 1 ? `Gallery artwork ${item.id}` : ''"
-                                    :loading="index < 3 ? 'eager' : 'lazy'"
+                                <img :data-src="item.src" :alt="copyIndex === 1 ? `Gallery artwork ${item.id}` : ''"
+                                    loading="lazy" decoding="async" :width="item.width" :height="item.height"
                                     class="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.025]" />
                                 <div
                                     class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-black/45 via-transparent to-transparent opacity-50 transition-opacity duration-500 group-hover:opacity-20">

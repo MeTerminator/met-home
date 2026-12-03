@@ -6,6 +6,7 @@ const props = withDefaults(defineProps<{
   strength?: number;
   hoverUnderline?: boolean;
   href?: string;
+  as?: 'button' | 'div';
   target?: string;
   className?: string;
 }>(), {
@@ -17,7 +18,7 @@ const isDesktop = () => {
   return typeof window !== 'undefined' && window.innerWidth > 768; // simple fallback
 };
 
-const magnet = ref<HTMLAnchorElement | null>(null);
+const magnet = ref<HTMLElement | null>(null);
 
 onMounted(() => {
   if (!magnet.value) return;
@@ -80,11 +81,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <a ref="magnet" :href="href" :target="target" :class="[
+  <component :is="href ? 'a' : (as ?? 'div')" :type="as === 'button' ? 'button' : undefined" ref="magnet" :href="href" :target="target" :class="[
     'flex justify-center *:pointer-events-none',
     hoverUnderline ? 'before:absolute before:bottom-0 before:h-0.5 before:w-0 before:origin-center before:bg-[#a3a3a3] before:transition-all before:duration-300 hover:before:w-full' : '',
     className
   ]">
     <slot />
-  </a>
+  </component>
 </template>

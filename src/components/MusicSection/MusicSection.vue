@@ -20,7 +20,7 @@ const updateSize = () => {
 };
 
 onMounted(() => {
-    fetchSongs();
+    window.addEventListener('section:music:enter', fetchSongs, { once: true });
     updateSize();
     window.addEventListener('resize', updateSize);
 
@@ -34,6 +34,7 @@ onMounted(() => {
 
 onUnmounted(() => {
     window.removeEventListener('resize', updateSize);
+    window.removeEventListener('section:music:enter', fetchSongs);
     playerResizeObserver?.disconnect();
 });
 </script>

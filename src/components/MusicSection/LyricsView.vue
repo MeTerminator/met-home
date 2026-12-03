@@ -65,7 +65,7 @@ const handleTouchEnd = (event: TouchEvent) => {
 
 <template>
     <div class="lyrics-container w-full h-[75vh] md:h-[640px] relative overflow-hidden"
-        @touchstart.capture="handleTouchStart" @touchend.capture="handleTouchEnd">
+        @wheel.stop @touchstart.capture="handleTouchStart" @touchend.capture="handleTouchEnd">
         <div v-if="state.isLoadingLyrics"
             class="absolute inset-0 flex items-center justify-center text-black/20 italic text-xl">
             Loading lyrics...

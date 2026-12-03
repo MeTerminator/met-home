@@ -176,23 +176,4 @@ export default defineConfig({
     compression(),
     excludeDsStore()
   ],
-  build: {
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/ },
-            { name: 'vendor-postprocessing', test: /[\\/]node_modules[\\/]postprocessing[\\/]/ },
-            { name: 'vendor-face-api', test: /[\\/]node_modules[\\/]face-api\.js[\\/]/ },
-            { name: 'vendor-gsap', test: /[\\/]node_modules[\\/]gsap[\\/]/ },
-            { name: 'vendor-lyrics', test: /[\\/]node_modules[\\/]@applemusic-like-lyrics[\\/]/ },
-            { name: 'vendor-fullpage', test: /[\\/]node_modules[\\/]vue-fullpage\.js[\\/]/ },
-            { name: 'vendor-vue', test: /[\\/]node_modules[\\/](@vue|vue)[\\/]/ },
-            { name: 'vendor-tensorflow', test: /[\\/]node_modules[\\/](@tensorflow|tfjs-[^\\/]+)[\\/]/ },
-            { name: 'vendor-other', test: /[\\/]node_modules[\\/]/ },
-          ],
-        },
-      }
-    }
-  },
 })
